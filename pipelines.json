@@ -1,0 +1,18 @@
+{
+  "pipelines": [
+    {
+      "name": "bazy",
+      "query": "SELECT Baz_Nazwa, Baz_Nip, Baz_NazwaBazy FROM [CDN_KNF_Booq_2].[CDN].[Bazy]",
+      "mode": "append",
+      "sharepoint": {
+        "site_url": "https://twojtenant.sharepoint.com/sites/TwojSerwis",
+        "list_name": "NazwaListyDocelowej",
+        "column_map": {
+          "Baz_Nazwa": "Baz_Nazwa",
+          "Baz_Nip": "Baz_Nip",
+          "Baz_NazwaBazy": "Baz_NazwaBazy"
+        }
+      }
+    }
+  ]
+}
