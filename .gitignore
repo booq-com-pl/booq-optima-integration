@@ -6,6 +6,10 @@ __pycache__/
 # env files
 *.env
 
+# local files
+**/*.local.*
+**/*.local
+
 # C extensions
 *.so
 

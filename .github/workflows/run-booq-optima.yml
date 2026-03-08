@@ -26,12 +26,16 @@ jobs:
           # If it's a tag push, use the tag
           elif [[ ${{ github.ref }} == refs/tags/* ]]; then
             TAG="${{ github.ref#refs/tags/ }}"
-          # Otherwise use commit short SHA
+          # Otherwise use latest tag
           else
-            TAG="${{ github.sha }}" | cut -c1-7
+            TAG="latest"
           fi
           echo "tag=${TAG}" >> $GITHUB_OUTPUT
           echo "Image tag: ${TAG}"
+
+      - name: Authenticate with GitHub Container Registry
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
       - name: Pull Docker image
         run: |

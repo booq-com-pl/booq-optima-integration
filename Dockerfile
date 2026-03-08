@@ -1,5 +1,8 @@
 FROM debian:bookworm-slim
 
+# Attach image to repository
+LABEL org.opencontainers.image.source="https://github.com/booq-com-pl/booq-optima-integration"
+
 # Set environment variables
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
@@ -24,7 +27,7 @@ WORKDIR /app
 COPY requirements.txt .
 
 # Install Python dependencies
-RUN pip3 install --no-cache-dir -r requirements.txt
+RUN pip3 install --no-cache-dir --break-system-packages -r requirements.txt
 
 # Copy application code
 COPY src/ ./src/
