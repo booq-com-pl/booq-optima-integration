@@ -1,0 +1,60 @@
+name: Run Booq Optima Container
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Docker image tag (default: latest)'
+        required: false
+        default: 'latest'
+
+jobs:
+  run-container:
+    name: Run Booq Optima
+    runs-on: [self-hosted, zabbix]
+
+    steps:
+      - name: Determine image tag
+        id: tag
+        run: |
+          # If triggered by workflow_dispatch with input, use that
+          if [ -n "${{ github.event.inputs.image_tag }}" ]; then
+            TAG="${{ github.event.inputs.image_tag }}"
+          # If it's a tag push, use the tag
+          elif [[ ${{ github.ref }} == refs/tags/* ]]; then
+            TAG="${{ github.ref#refs/tags/ }}"
+          # Otherwise use commit short SHA
+          else
+            TAG="${{ github.sha }}" | cut -c1-7
+          fi
+          echo "tag=${TAG}" >> $GITHUB_OUTPUT
+          echo "Image tag: ${TAG}"
+
+      - name: Pull Docker image
+        run: |
+          docker pull ghcr.io/booq-com-pl/booq-optima:${{ steps.tag.outputs.tag }}
+
+      - name: Create logs directory
+        run: |
+          mkdir -p /var/log/booq-optima
+          chmod 777 /var/log/booq-optima
+
+      - name: Run Booq Optima container
+        run: |
+          docker run \
+            --rm \
+            -v /var/log/booq-optima:/app/logs \
+            ghcr.io/booq-com-pl/booq-optima:${{ steps.tag.outputs.tag }}
+
+      - name: Container execution completed
+        if: always()
+        run: |
+          echo "Container execution completed"
+          echo "Logs location: /var/log/booq-optima"
+          if [ -d /var/log/booq-optima ]; then
+            echo "Log files:"
+            ls -lah /var/log/booq-optima/ || true
+          fi

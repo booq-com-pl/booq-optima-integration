@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import sys
 from dataclasses import dataclass
@@ -9,6 +10,23 @@ import requests
 from dotenv import load_dotenv
 from msal import ConfidentialClientApplication
 from tabulate import tabulate
+
+
+def setup_logging() -> None:
+    """Configure logging to write to /app/logs/app.log"""
+    log_dir = "/app/logs"
+    os.makedirs(log_dir, exist_ok=True)
+
+    log_file = os.path.join(log_dir, "app.log")
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+        handlers=[
+            logging.FileHandler(log_file),
+            logging.StreamHandler(sys.stdout)
+        ]
+    )
 
 
 def load_env_if_present() -> None:
@@ -251,11 +269,12 @@ def sql_rows_to_sharepoint_fields(headers: List[str], row: List[Any], column_map
 
 
 def run_pipeline(mssql: MSSQLClient, sp: SharePointGraphClient, pipeline: Pipeline) -> None:
+    logger = logging.getLogger(__name__)
     headers, data = mssql.fetch(pipeline.query)
 
-    print(f"\nPipeline: {pipeline.name}")
-    print(tabulate(data, headers=headers, tablefmt="github"))
-    print(f"Rows: {len(data)}")
+    logger.info(f"Pipeline: {pipeline.name}")
+    logger.info(f"Data:\n{tabulate(data, headers=headers, tablefmt='github')}")
+    logger.info(f"Rows: {len(data)}")
 
     site_id = sp.resolve_site_id(pipeline.sp_site_url)
     list_id = sp.resolve_list_id(site_id, pipeline.sp_list_name)
@@ -272,10 +291,13 @@ def run_pipeline(mssql: MSSQLClient, sp: SharePointGraphClient, pipeline: Pipeli
         sp.create_list_item(site_id, list_id, fields)
         created += 1
 
-    print(f"SharePoint: created items = {created} (mode={pipeline.mode})")
+    logger.info(f"SharePoint: created items = {created} (mode={pipeline.mode})")
 
 
 def main() -> int:
+    setup_logging()
+    logger = logging.getLogger(__name__)
+
     load_env_if_present()
 
     try:
@@ -287,9 +309,10 @@ def main() -> int:
         for p in pipelines:
             run_pipeline(mssql, sp, p)
 
+        logger.info("Pipeline execution completed successfully")
         return 0
     except Exception as e:
-        print(f"ERROR: {e}", file=sys.stderr)
+        logger.error(f"ERROR: {e}", exc_info=True)
         return 1
 
 
