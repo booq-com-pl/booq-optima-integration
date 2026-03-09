@@ -48,9 +48,16 @@ jobs:
 
       - name: Run Booq Optima container
         run: |
+          # pass required environment variables from GitHub secrets
           docker run \
             --rm \
             -v /var/log/booq-optima:/app/logs \
+            -e SP_TENANT_ID="${{ secrets.SP_TENANT_ID }}" \
+            -e SP_CLIENT_ID="${{ secrets.SP_CLIENT_ID }}" \
+            -e SP_CLIENT_SECRET="${{ secrets.SP_CLIENT_SECRET }}" \
+            -e SP_SITE_URL="${{ secrets.SP_SITE_URL }}" \
+            -e SP_LIST_NAME="${{ secrets.SP_LIST_NAME }}" \
+            -e SP_MODE="${{ secrets.SP_MODE }}" \
             ghcr.io/booq-com-pl/booq-optima:${{ steps.tag.outputs.tag }}
 
       - name: Container execution completed
